@@ -27,11 +27,13 @@ public class Workflow {
     private String  stepDescription;
     private String  percentageComplete;
     private Date    modTime;
+    private String  jobId;
 
     public Workflow() {};
     public Workflow(Integer wfid, String id, String label, String externalId, String pipelineName, String dataType,
                     String comments, String details, String justification, Date launchTime, String status,
-                    String stepDescription, String percentageComplete, Date modTime, String createUser) {
+                    String stepDescription, String percentageComplete, Date modTime, String createUser,
+                    String jobId) {
         this.wfid = wfid;
         this.id = id;
         this.label = label;
@@ -47,6 +49,7 @@ public class Workflow {
         this.percentageComplete = percentageComplete;
         this.modTime = modTime;
         this.createUser = createUser;
+        this.jobId = jobId;
     }
 
     public void setProperty(String propertyName, Object propertyValue, Class propertyClass) {
@@ -171,6 +174,14 @@ public class Workflow {
     }
     public void setPercentageComplete(final String percentageComplete) {
         this.percentageComplete = percentageComplete;
+    }
+
+    @ApiModelProperty(value = "The workflow job ID: a Container Service bulk launch gives every workflow it makes the bulk launch ID")
+    public String getJobId() {
+        return jobId;
+    }
+    public void setJobId(final String jobId) {
+        this.jobId = jobId;
     }
 
     @ApiModelProperty(value = "The workflow last modification")
