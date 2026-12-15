@@ -402,7 +402,7 @@ public class WorkflowRepository implements PageableRepository {
                     "       OR dta.data_type NOT IN (" + PROJECT_PLINE_DATATYPES + ") AND dta.can_read)" +
                     "SELECT wrk_workflowdata_id, label, id, COALESCE(shared_project, externalid) AS externalid, " +
                     "       pipeline_name, wrkSubQ.data_type, comments, details, justification, launch_time, status, " +
-                    "       step_description, percentagecomplete, last_modified, create_user FROM permSubQ " +
+                    "       step_description, percentagecomplete, last_modified, create_user, jobid FROM permSubQ " +
                     "       LEFT JOIN wrkSubQ ON " +
                     "              (permSubQ.data_type IN (" + PROJECT_PLINE_DATATYPES + ") AND " +
                     "                   permSubQ.data_type = wrkSubQ.data_type AND NOT permSubQ.shared AND " +
