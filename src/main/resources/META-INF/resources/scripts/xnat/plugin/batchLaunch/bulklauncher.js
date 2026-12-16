@@ -37,6 +37,12 @@ console.log('bulklauncher.js');
     var TEXT_FIELDS = ['RES_FILE_SIZE', 'RES_FILE_COUNT', 'SCAN_TYPE_COUNT',
         'WRK_STATUS_LAUNCH', 'WRK_STATUS_LASTMOD', 'WRK_STATUS_NUMRUNS'];
 
+    // A pipeline or container name as the search escapes it (SearchXMLBuilder.escapePipelineName): the pipeline's column
+    // header and the job name the single-pipeline view gets
+    function escapePipelineName(name) {
+        return name.replace(/\./g, '__').replace(/\s+/g, '___');
+    }
+
     // The display field a search column comes from and its value, read from the column's id
     // ("WRK_STATUS=<pipeline>" gives WRK_STATUS and the pipeline). The column's key is the SQL alias, which for a long
     // column is a hash of the name, so it doesn't always contain the field or the pipeline.
@@ -648,7 +654,7 @@ console.log('bulklauncher.js');
         const optionsArray = [];
         availableCommands.forEach((availableCommand) => {
             const pipelineName = availableCommand['wrapper-name'];
-            const selected = pipelineName === currentJob;
+            const selected = escapePipelineName(pipelineName) === currentJob;
             const attr = selected ? { selected: 'selected' } : {};
             if (availableCommand.enabled || selected) {
                 availableCommand['attr'] = attr;
@@ -710,7 +716,7 @@ console.log('bulklauncher.js');
         configuredPipelines.forEach((configuredPipeline) => {
             const pipelineName = configuredPipeline['Name'];
             const pipelineStepId = configuredPipeline['StepId'];
-            const attr = configuredPipeline.Path.replace(/\./g, '_') === currentJob ?
+            const attr = escapePipelineName(configuredPipeline.Path) === currentJob ?
                 { selected: 'selected' } : {};
             $('#actionsDropdown').append(spawn('option', {
                 attr: attr,
