@@ -51,7 +51,8 @@ public class WorkflowRepository implements PageableRepository {
     private static final String PARAM_ARC_ID     = "arcId";
     private static final String WRK_FIELDS       = "wrk.wrk_workflowdata_id, wrk.id, wrk.externalid, wrk.pipeline_name, " +
                                                    "wrk.data_type, wrk.comments, wrk.details, wrk.justification, wrk.launch_time, wrk.status, " +
-                                                   "wrk.step_description, wrk.percentagecomplete, last_modified, COALESCE(wrk.create_user, u.login) AS create_user ";
+                                                   "wrk.step_description, wrk.percentagecomplete, last_modified, COALESCE(wrk.create_user, u.login) AS create_user, " +
+                                                   "wrk.jobid ";
 
     private static final Map<String, ColumnDataType> COLUMN_INFO = ImmutableMap.<String, ColumnDataType>builder()
                                                                                .put("wrk_workflowdata_id", new ColumnDataType("wfid", int.class))
@@ -69,6 +70,7 @@ public class WorkflowRepository implements PageableRepository {
                                                                                .put("percentagecomplete", new ColumnDataType("percentageComplete", String.class))
                                                                                .put("last_modified", new ColumnDataType("modTime", Timestamp.class))
                                                                                .put("create_user", new ColumnDataType("createUser", String.class))
+                                                                               .put("jobid", new ColumnDataType("jobId", String.class))
                                                                                .build();
 
     private static final RowMapper<Workflow> WF_ROW_MAPPER = (resultSet, index) -> {
@@ -198,6 +200,7 @@ public class WorkflowRepository implements PageableRepository {
                                                      "                              wrk.status, " +
                                                      "                              wrk.step_description, " +
                                                      "                              wrk.percentagecomplete, " +
+                                                     "                              wrk.jobid, " +
                                                      "                              insert_date, " +
                                                      "                              last_modified, " +
                                                      "                              isd.scanner, " +
@@ -239,7 +242,8 @@ public class WorkflowRepository implements PageableRepository {
                                                      "             step_description, " +
                                                      "             percentagecomplete, " +
                                                      "             last_modified, " +
-                                                     "             create_user " +
+                                                     "             create_user, " +
+                                                     "             jobid " +
                                                      "      FROM permSubQ " +
                                                      "               LEFT JOIN wrkSubQ ON (permSubQ.data_type = wrkSubQ.data_type AND NOT permSubQ.shared AND permSubQ.project = wrkSubQ.externalId) OR " +
                                                      "                                    (permSubQ.data_type = wrkSubQ.data_type AND permSubQ.shared AND permSubQ.project = wrkSubQ.shared_project AND wrkSubQ.shared_project != wrkSubQ.externalId) " +
@@ -400,7 +404,7 @@ public class WorkflowRepository implements PageableRepository {
                     "       OR dta.data_type NOT IN (" + PROJECT_PLINE_DATATYPES + ") AND dta.can_read)" +
                     "SELECT wrk_workflowdata_id, label, id, COALESCE(shared_project, externalid) AS externalid, " +
                     "       pipeline_name, wrkSubQ.data_type, comments, details, justification, launch_time, status, " +
-                    "       step_description, percentagecomplete, last_modified, create_user FROM permSubQ " +
+                    "       step_description, percentagecomplete, last_modified, create_user, jobid FROM permSubQ " +
                     "       LEFT JOIN wrkSubQ ON " +
                     "              (permSubQ.data_type IN (" + PROJECT_PLINE_DATATYPES + ") AND " +
                     "                   permSubQ.data_type = wrkSubQ.data_type AND NOT permSubQ.shared AND " +
@@ -460,6 +464,6 @@ public class WorkflowRepository implements PageableRepository {
         return new Workflow(wrk.getWorkflowId(), wrk.getId(), label, wrk.getExternalid(),
                             wrk.getPipelineName(), wrk.getDataType(),
                             wrk.getComments(), wrk.getDetails(), wrk.getJustification(), wrk.getLaunchTimeDate(), wrk.getStatus(), wrk.getStepDescription(), wrk.getPercentagecomplete(),
-                            lastMod, createUser);
+                            lastMod, createUser, wrk.getJobid());
     }
 }
