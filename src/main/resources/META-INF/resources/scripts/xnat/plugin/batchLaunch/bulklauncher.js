@@ -33,6 +33,23 @@ console.log('bulklauncher.js');
     var url = window.location.pathname;
     var searchForm = url.indexOf('BulkLaunchAction') > -1;
 
+    // Columns that show their value as text rather than as a workflow status
+    var TEXT_FIELDS = ['RES_FILE_SIZE', 'RES_FILE_COUNT', 'SCAN_TYPE_COUNT',
+        'WRK_STATUS_LAUNCH', 'WRK_STATUS_LASTMOD', 'WRK_STATUS_NUMRUNS'];
+
+    // The display field a search column comes from and its value, read from the column's id
+    // ("WRK_STATUS=<pipeline>" gives WRK_STATUS and the pipeline). The column's key is the SQL alias, which for a long
+    // column is a hash of the name, so it doesn't always contain the field or the pipeline.
+    function columnField(column) {
+        var id = column.id || '';
+        var eq = id.indexOf('=');
+        var field = eq < 0 ? id : id.substring(0, eq);
+        return {
+            field: field.substring(field.lastIndexOf('.') + 1).toUpperCase(),
+            value: eq < 0 ? '' : id.substring(eq + 1)
+        };
+    }
+
     // Similar to table.js, but no way to use it from there
     function cacheRows() {
         if (!$dataRows.length) {
@@ -224,6 +241,7 @@ console.log('bulklauncher.js');
                 requestDialog.close();
             }
             var keyAndHeaderMap = {};
+            var keyById = {};
             $container.append(getTableScaffolding(tableId, currentJob));
 
             let excluded = ["Scans", "Age", "Date", "Scanner", "Scans", "Type", "M/F", "Gender"];
@@ -249,16 +267,21 @@ console.log('bulklauncher.js');
                 //     experimentIdKey = key;
                 // }
                 keyAndHeaderMap[header] = key;
+                if (d.id) {
+                    keyById[d.id] = key;
+                }
                 if (label.includes('/')) {
                     label = label.replace(/.*\//, '');
                 }
+                var column = columnField(d);
                 columnsToShow[header] = {
                     show: false,
                     label: label,
                     labelClean: label.replace(' ', '-'),
                     type: d.type,
-                    pipeline: d.key.startsWith("wrk_status") && d.type === "string" &&
-                        d.xPATH.replace(/[^.]*./, '') === "WRK_STATUS" //Hack
+                    text: TEXT_FIELDS.includes(column.field),
+                    pipeline: column.field === 'WRK_STATUS' && d.type === 'string',
+                    containerIdColumn: 'WRK_STATUS_CID=' + column.value
                 };
             });
 
@@ -287,9 +310,7 @@ console.log('bulklauncher.js');
                     if (val) {
                         var workFlowStatusIndx = val.indexOf("#");
                         var workFlowStatus = val.substring(0, workFlowStatusIndx);
-                        if (workFlowStatus || key.startsWith("res_file") || key.startsWith("wrk_status_launch")
-                            || key.startsWith("wrk_status_numrows") || key.startsWith("wrk_status_lastmod")
-                            || key.startsWith("scan_type_count")) {
+                        if (workFlowStatus || columnsToShow[wrk_col]['text']) {
                             columnsToShow[wrk_col]['show'] = true;
                         }
                     }
@@ -502,9 +523,7 @@ console.log('bulklauncher.js');
                     } else if (hdr === 'Experiment') {
                         rowDataWithColumns += '<td class="' + labelClean + '" ><a href="' + XNAT.url.rootUrl(expt_url) +
                             '" target="_blank"><span  title="' + label + '">' + d[key] + '</span></a></td>';
-                    } else if (key.startsWith("res_file") || key.startsWith("wrk_status_launch")
-                        || key.startsWith("wrk_status_numrows") || key.startsWith("wrk_status_lastmod")
-                        || key.startsWith("scan_type_count")) {
+                    } else if (columnsToShow[hdr]['text']) {
                         rowDataWithColumns += '<td class="' + labelClean + '" >' + d[key] + '</td>';
                     } else {
                         // d.key contains status#workflow id
@@ -514,7 +533,7 @@ console.log('bulklauncher.js');
                         workflowStatus[hdr] = workFlowStatus; //Needs to be empty if no status yet
                         workFlowStatus = workFlowStatus || "Ready";
                         var workFlowId = d[key].substring(workFlowStatusIndx + 1);
-                        var containerId = d[key.replace("wrk_status", "wrk_status_cid")];
+                        var containerId = d[keyById[columnsToShow[hdr]['containerIdColumn']]];
                         entryMap['wfid'] = workFlowId;
                         entryMap['status'] = workFlowStatus;
                         entryMap['comments'] = containerId;
@@ -983,7 +1002,7 @@ console.log('bulklauncher.js');
             action: searchForm ? XNAT.url.csrfUrl(url) : XNAT.url.rootUrl(url),
             method: 'post'
         });
-        fields.forEach((key, val, m) => {
+        $.each(fields, function (key, val) {
             $('<input>').attr({
                 type: "hidden",
                 name: key,
