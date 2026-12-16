@@ -200,6 +200,7 @@ public class WorkflowRepository implements PageableRepository {
                                                      "                              wrk.status, " +
                                                      "                              wrk.step_description, " +
                                                      "                              wrk.percentagecomplete, " +
+                                                     "                              wrk.jobid, " +
                                                      "                              insert_date, " +
                                                      "                              last_modified, " +
                                                      "                              isd.scanner, " +
@@ -241,7 +242,8 @@ public class WorkflowRepository implements PageableRepository {
                                                      "             step_description, " +
                                                      "             percentagecomplete, " +
                                                      "             last_modified, " +
-                                                     "             create_user " +
+                                                     "             create_user, " +
+                                                     "             jobid " +
                                                      "      FROM permSubQ " +
                                                      "               LEFT JOIN wrkSubQ ON (permSubQ.data_type = wrkSubQ.data_type AND NOT permSubQ.shared AND permSubQ.project = wrkSubQ.externalId) OR " +
                                                      "                                    (permSubQ.data_type = wrkSubQ.data_type AND permSubQ.shared AND permSubQ.project = wrkSubQ.shared_project AND wrkSubQ.shared_project != wrkSubQ.externalId) " +
