@@ -6,7 +6,7 @@
 	<DisplayField id="WRK_STATUS" header="STATUS" visible="true" searchable="false" data-type="string" xsi:type="SubQueryField">
 		<Content type="sql">widstatus</Content>
 		<description>Workflow</description>
-		<SubQuery>select distinct on (w.id)  w.id as id, w.externalid, w.wrk_workflowdata_id, w.pipeline_name ,  w.status, w.status ||'#' || w.wrk_workflowdata_id AS widstatus from wrk_workflowdata w where replace(replace(w.pipeline_name, '.', '_'),' ','_')='@WHERE' order by w.id,launch_time desc</SubQuery>
+		<SubQuery>select distinct on (w.id)  w.id as id, w.externalid, w.wrk_workflowdata_id, w.pipeline_name ,  w.status, w.status ||'#' || w.wrk_workflowdata_id AS widstatus from wrk_workflowdata w where regexp_replace(replace(w.pipeline_name, '.', '__'), '\s+', '___', 'g')='@WHERE' order by w.id,launch_time desc</SubQuery>
 		<MappingColumns>
 			<MappingColumn schemaField="xnat:subjectData.ID" queryField="id"/>
 		</MappingColumns>
@@ -14,7 +14,7 @@
 	<DisplayField id="WRK_STATUS_LAUNCH" header="Launch" visible="true" searchable="false" data-type="date" xsi:type="SubQueryField">
 		<Content type="sql">launch_time</Content>
 		<description>Workflow Launch</description>
-		<SubQuery>select distinct on (w.id)  w.id as id, w.externalid, w.wrk_workflowdata_id, w.pipeline_name ,  to_char(w.launch_time,'YYYY-MM-DD HH24:MI:SS') AS launch_time from wrk_workflowdata w where replace(replace(w.pipeline_name, '.', '_'),' ','_')='@WHERE' order by w.id,launch_time desc</SubQuery>
+		<SubQuery>select distinct on (w.id)  w.id as id, w.externalid, w.wrk_workflowdata_id, w.pipeline_name ,  to_char(w.launch_time,'YYYY-MM-DD HH24:MI:SS') AS launch_time from wrk_workflowdata w where regexp_replace(replace(w.pipeline_name, '.', '__'), '\s+', '___', 'g')='@WHERE' order by w.id,launch_time desc</SubQuery>
 		<MappingColumns>
 			<MappingColumn schemaField="xnat:subjectData.ID" queryField="id"/>
 		</MappingColumns>
@@ -22,7 +22,7 @@
 	<DisplayField id="WRK_STATUS_LASTMOD" header="Last Mod" visible="true" searchable="false" data-type="date" xsi:type="SubQueryField">
 		<Content type="sql">last_modified</Content>
 		<description>Workflow Last Mod</description>
-		<SubQuery>select distinct on (w.id)  w.id as id, w.externalid, w.wrk_workflowdata_id, w.pipeline_name ,  to_char(meta.last_modified,'YYYY-MM-DD HH24:MI:SS') AS last_modified FROM wrk_workflowdata w LEFT JOIN wrk_workflowdata_meta_data meta ON w.workflowData_info=meta.meta_data_id where replace(replace(w.pipeline_name, '.', '_'),' ','_')='@WHERE' order by w.id,launch_time desc</SubQuery>
+		<SubQuery>select distinct on (w.id)  w.id as id, w.externalid, w.wrk_workflowdata_id, w.pipeline_name ,  to_char(meta.last_modified,'YYYY-MM-DD HH24:MI:SS') AS last_modified FROM wrk_workflowdata w LEFT JOIN wrk_workflowdata_meta_data meta ON w.workflowData_info=meta.meta_data_id where regexp_replace(replace(w.pipeline_name, '.', '__'), '\s+', '___', 'g')='@WHERE' order by w.id,launch_time desc</SubQuery>
 		<MappingColumns>
 			<MappingColumn schemaField="xnat:subjectData.ID" queryField="id"/>
 		</MappingColumns>
@@ -30,7 +30,7 @@
 	<DisplayField id="WRK_STATUS_NUMRUNS" header="Num Runs" visible="true" searchable="false" data-type="integer" xsi:type="SubQueryField">
 		<Content type="sql">NUM_WRKS</Content>
 		<description>Workflow Runs</description>
-		<SubQuery>select distinct on (w.id)  w.id as id, COUNT(*) AS NUM_WRKS from wrk_workflowdata w where replace(replace(w.pipeline_name, '.', '_'),' ','_')='@WHERE' GROUP BY id</SubQuery>
+		<SubQuery>select distinct on (w.id)  w.id as id, COUNT(*) AS NUM_WRKS from wrk_workflowdata w where regexp_replace(replace(w.pipeline_name, '.', '__'), '\s+', '___', 'g')='@WHERE' GROUP BY id</SubQuery>
 		<MappingColumns>
 			<MappingColumn schemaField="xnat:subjectData.ID" queryField="id"/>
 		</MappingColumns>
@@ -38,7 +38,7 @@
 	<DisplayField id="WRK_STATUS_CID" header="Container ID" visible="true" searchable="false" data-type="string" xsi:type="SubQueryField">
 		<Content type="sql">container_id</Content>
 		<description>Container ID</description>
-		<SubQuery>select distinct on (w.id)  w.id as id, w.externalid, w.wrk_workflowdata_id, w.pipeline_name ,  w.status, w.comments AS container_id from wrk_workflowdata w where replace(replace(w.pipeline_name, '.', '_'),' ','_')='@WHERE' AND w.justification='Container launch' order by w.id,launch_time desc</SubQuery>
+		<SubQuery>select distinct on (w.id)  w.id as id, w.externalid, w.wrk_workflowdata_id, w.pipeline_name ,  w.status, w.comments AS container_id from wrk_workflowdata w where regexp_replace(replace(w.pipeline_name, '.', '__'), '\s+', '___', 'g')='@WHERE' AND w.justification='Container launch' order by w.id,launch_time desc</SubQuery>
 		<MappingColumns>
 			<MappingColumn schemaField="xnat:subjectData.ID" queryField="id"/>
 		</MappingColumns>

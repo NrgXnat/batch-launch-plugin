@@ -135,9 +135,7 @@ public class SearchXMLBuilder {
 			}
 
 	        for (String pipeline:executedPipelinesOrContainers) {
-				//replacing with 2 _ or 3 _ decreases the odds of running into collisions, but doesn't eliminate it entirely.  We could probably do better.
-				String pipelineEscaped = pipeline.replace(".", "__").replaceAll("\\s+", "___");
-				sequence = addPipeline(pipelineEscaped, dataType, sb, sequence);
+				sequence = addPipeline(escapePipelineName(pipeline), dataType, sb, sequence);
 			}
 		} else {
 			//user is working on one specific pipeline
@@ -207,6 +205,18 @@ public class SearchXMLBuilder {
 		return sb.toString();
 	}
 
+	/**
+	 * Escapes a pipeline or container name for use as a search field's value, which is also the column's header and the
+	 * job name the single-pipeline view gets. The WRK_STATUS subqueries and the dashboard's scripts escape names the same
+	 * way. Replacing with 2 _ or 3 _ decreases the odds of running into collisions, but doesn't eliminate it entirely.
+	 */
+	static String escapePipelineName(final String name) {
+		return name.replace(".", "__").replaceAll("\\s+", "___");
+	}
+
+	/**
+	 * @param containerName The container's escaped name, as {@link #escapePipelineName(String)} gives it.
+	 */
 	private List<String> getOutputResourceLabelsForContainer(String containerName, String xsiType, UserI user){
 		final List<String> resources= Lists.newArrayList();
 		if(StringUtils.isNotEmpty(containerName)){
@@ -214,7 +224,7 @@ public class SearchXMLBuilder {
 			try {
 				final List<CommandSummaryForContext> cmdSummary = cmdService.available(xsiType, user);
 				for (final CommandSummaryForContext c:cmdSummary) {
-					if(StringUtils.equals(containerName, c.wrapperName())){
+					if(StringUtils.equals(containerName, escapePipelineName(c.wrapperName()))){
 						final CommandWrapper cmd=cmdService.retrieveWrapper(c.wrapperId());
 						for(final CommandWrapperOutput out:cmd.outputHandlers()){
 							resources.add(out.label());
