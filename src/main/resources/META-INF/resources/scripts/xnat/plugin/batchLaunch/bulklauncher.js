@@ -51,7 +51,7 @@ console.log('bulklauncher.js');
         var eq = id.indexOf('=');
         var field = eq < 0 ? id : id.substring(0, eq);
         return {
-            field: field.substring(field.lastIndexOf('.') + 1).toUpperCase(),
+            field: field.toUpperCase(),
             value: eq < 0 ? '' : id.substring(eq + 1)
         };
     }
