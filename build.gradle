@@ -82,6 +82,11 @@ dependencies {
     compileOnly "javax.servlet:javax.servlet-api"
     compileOnly "commons-lang:commons-lang:2.6"
     compileOnly "org.restlet:org.restlet"
+
+    testImplementation "junit:junit"
+    testImplementation "org.assertj:assertj-core"
+    testImplementation "org.testcontainers:postgresql"
+    testImplementation "org.postgresql:postgresql"
 }
 
 // Pulls in the Jenkins BUILD_NUMBER environment variable if available.
