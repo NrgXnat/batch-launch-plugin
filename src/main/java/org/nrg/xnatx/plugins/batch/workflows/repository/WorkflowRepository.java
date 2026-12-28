@@ -392,7 +392,7 @@ public class WorkflowRepository implements PageableRepository {
      * or for projects, edit. The user's permissions come from their own and guest's field mappings, as in
      * <code>data_type_fns_get_user_access_by_project</code>, but only the mappings whose field and value can match one
      * of the workflows are read: the workflow's type and project, its share project, and for a project or archive
-     * workflow, that project. A mapping with any other value can't match a workflow, so the result is the same as
+     * workflow, its own ID and that project. A mapping with any other value can't match a workflow, so the result is the same as
      * reading all of the user's permissions, which on a large site took most of the request's time.
      *
      * @param workflowQuery the workflows to restrict, with any launch time condition
@@ -403,16 +403,19 @@ public class WorkflowRepository implements PageableRepository {
     static String permittedWorkflowsQuery(final String workflowQuery, final String limitSuffix) {
         return "WITH wrkSubQ AS " +
                "   (" + workflowQuery + "), " +
-               "wanted_keys AS (SELECT data_type || '/project' AS field, externalid AS project FROM wrkSubQ " +
-               "   UNION SELECT data_type || '/sharing/share/project', shared_project FROM wrkSubQ " +
-               "   UNION SELECT f.field, w.id FROM wrkSubQ w " +
-               "       CROSS JOIN (VALUES ('" + XnatProjectdata.SCHEMA_ELEMENT_NAME + "/ID'), ('" + XnatProjectdata.SCHEMA_ELEMENT_NAME + "/project')) AS f (field) " +
-               "       WHERE w.data_type = '" + XnatProjectdata.SCHEMA_ELEMENT_NAME + "' " +
+               // The fields and values of the mappings that can match one of the workflows.
+               "wanted_keys AS (SELECT data_type || '/project' AS field, externalid AS project FROM wrkSubQ WHERE externalid IS NOT NULL " +
+               "   UNION SELECT data_type || '/sharing/share/project', shared_project FROM wrkSubQ WHERE shared_project IS NOT NULL " +
+               // Project and archive workflows are matched by their own ID.
+               "   UNION SELECT data_type || '/project', id FROM wrkSubQ WHERE data_type IN (" + PROJECT_PLINE_DATATYPES + ") " +
+               "   UNION SELECT data_type || '/ID', id FROM wrkSubQ WHERE data_type = '" + XnatProjectdata.SCHEMA_ELEMENT_NAME + "' " +
+               // Edit access to a project also gives access to its archive specification's workflows.
                "   UNION SELECT f.field, ap.id FROM wrkSubQ w " +
                "       JOIN arc_project ap ON ap.arc_project_id::varchar = w.id " +
                "       CROSS JOIN (VALUES ('" + XnatProjectdata.SCHEMA_ELEMENT_NAME + "/ID'), ('" + XnatProjectdata.SCHEMA_ELEMENT_NAME + "/project'), " +
                "                          ('" + XnatProjectdata.SCHEMA_ELEMENT_NAME + "/sharing/share/project')) AS f (field) " +
                "       WHERE w.data_type = '" + ArcProject.SCHEMA_ELEMENT_NAME + "'), " +
+               // The user's and guest's mappings for those keys. From here to permSub1, as in the function.
                "fa AS (SELECT m.field                   AS field, " +
                "              m.field_value             AS project, " +
                "              m.create_element::BOOLEAN AS can_create, " +
@@ -437,6 +440,7 @@ public class WorkflowRepository implements PageableRepository {
                "                    fa.can_create, fa.can_read, fa.can_edit, fa.can_delete, fa.can_active " +
                "             FROM fa " +
                "             WHERE fa.field ~ '(/sharing/share)?/project$'), " +
+               // The archive specifications of the projects in permSub1.
                "permSub2 AS (SELECT '" + ArcProject.SCHEMA_ELEMENT_NAME + "'::varchar AS data_type, " +
                "   ap.arc_project_id::varchar              AS project, " +
                "   FALSE                                   AS shared, " +

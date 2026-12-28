@@ -31,9 +31,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -64,7 +62,7 @@ public class WorkflowRepositoryPermissionQueryTest {
 
     private static final int PROJECTS = 600;
 
-    private static final List<String> USERS = Arrays.asList("guest", "member", "owner", "collaborator", "manygroups", "starred", "sharer", "stranger");
+    private static final List<String> USERS = Arrays.asList("guest", "member", "owner", "collaborator", "manygroups", "starred", "sharer", "stranger", "archivist");
 
     private static final String PAGE = " ORDER BY wrk_workflowdata_id DESC LIMIT :rowLimit OFFSET :rowOffset";
 
@@ -167,6 +165,9 @@ public class WorkflowRepositoryPermissionQueryTest {
             // A project's own and archive workflows need edit access to the project; its data needs read access.
             assertThat(ids(template, "owner", LISTINGS.get(6))).contains("P1", "1", "E1", "S1");
             assertThat(ids(template, "collaborator", LISTINGS.get(6))).doesNotContain("P1", "1").contains("E1", "S1");
+            assertThat(ids(template, "member", LISTINGS.get(6))).doesNotContain("P1", "1").contains("E1", "S1");
+            // A mapping on the archive specification's own project field is matched by the workflow's ID.
+            assertThat(ids(template, "archivist", LISTINGS.get(6))).containsExactly("1");
             assertThat(ids(template, "owner", LISTINGS.get(9))).contains("4");
             assertThat(ids(template, "member", LISTINGS.get(9))).isEmpty();
             // P2's listing, for a collaborator on P1 only: E2 and S2 are shared into P1.
@@ -359,9 +360,9 @@ public class WorkflowRepositoryPermissionQueryTest {
     /**
      * Projects P1 to P600 with owner, member and collaborator groups, as XNAT creates them: an element access per data
      * type with a mapping for its project field and its share field (the project type has only its ID field). Owners
-     * and members can edit, collaborators only read. Guest reads the public project P3. "starred" is in a group whose
+     * can edit everything, members everything but the project itself, collaborators only read. Guest reads the public project P3. "starred" is in a group whose
      * mappings have the value '*', which the listing has never matched. "manygroups" is a collaborator on P1 and a member
-     * of 50 other projects; "sharer" is a member of P2.
+     * of 50 other projects; "sharer" is a member of P2; "archivist" has only a mapping on the archive specification 1.
      *
      * Data: session E1 in P1 with an assessor A1 and a former assessor AH1, subject S1, experiment E2 in P2 shared into
      * P1, subject S2 in P2 shared into P1, experiment E3 in P3, E4 in P1 with 70 workflows, and 2,000 workflows on
@@ -372,26 +373,27 @@ public class WorkflowRepositoryPermissionQueryTest {
         final List<String> types = Arrays.asList("xnat:mrSessionData", "xnat:qcAssessmentData", "xnat:subjectData", "xnat:petSessionData");
         final String typeValues = types.stream().map(type -> "('" + type + "/project'), ('" + type + "/sharing/share/project')").collect(Collectors.joining(", "));
         return String.join("\n",
-                "INSERT INTO xdat_user VALUES (1, 'guest'), (2, 'member'), (3, 'owner'), (4, 'collaborator'), (5, 'manygroups'), (6, 'starred'), (7, 'sharer'), (8, 'stranger');",
+                "INSERT INTO xdat_user VALUES (1, 'guest'), (2, 'member'), (3, 'owner'), (4, 'collaborator'), (5, 'manygroups'), (6, 'starred'), (7, 'sharer'), (8, 'stranger'), (9, 'archivist');",
                 "INSERT INTO arc_project SELECT p, 'P' || p FROM generate_series(1, " + PROJECTS + ") p;",
                 "INSERT INTO xdat_usergroup (id) SELECT 'P' || p || '_' || r FROM generate_series(1, " + PROJECTS + ") p CROSS JOIN (VALUES ('owner'), ('member'), ('collaborator')) roles(r);",
-                "INSERT INTO xdat_usergroup (id) VALUES ('STARRED');",
+                "INSERT INTO xdat_usergroup (id) VALUES ('STARRED'), ('ARCHIVE');",
                 "CREATE TEMPORARY TABLE fixture_fields (field) AS VALUES " + typeValues + ", ('xnat:projectData/ID');",
-                "INSERT INTO xdat_element_access (element_name, xdat_usergroup_xdat_usergroup_id) SELECT f.field, g.xdat_usergroup_id FROM xdat_usergroup g CROSS JOIN fixture_fields f;",
+                "INSERT INTO xdat_element_access (element_name, xdat_usergroup_xdat_usergroup_id) SELECT f.field, g.xdat_usergroup_id FROM xdat_usergroup g CROSS JOIN fixture_fields f WHERE g.id != 'ARCHIVE';",
+                "INSERT INTO xdat_element_access (element_name, xdat_usergroup_xdat_usergroup_id) SELECT 'arc:project/project', xdat_usergroup_id FROM xdat_usergroup WHERE id = 'ARCHIVE';",
                 "INSERT INTO xdat_element_access (element_name, xdat_user_xdat_user_id) SELECT f.field, 1 FROM fixture_fields f WHERE f.field LIKE '%/project' AND f.field NOT LIKE '%/sharing/%' OR f.field LIKE '%/ID';",
                 "INSERT INTO xdat_field_mapping_set (permissions_allow_set_xdat_elem_xdat_element_access_id) SELECT xdat_element_access_id FROM xdat_element_access;",
                 "INSERT INTO xdat_field_mapping (xdat_field_mapping_set_xdat_field_mapping_set_id, field, field_value, read_element, edit_element, create_element, delete_element, active_element) " +
                 "SELECT s.xdat_field_mapping_set_id, a.element_name, " +
-                "       CASE WHEN g.id = 'STARRED' THEN '*' WHEN g.id IS NULL THEN 'P3' ELSE split_part(g.id, '_', 1) END, " +
+                "       CASE WHEN g.id = 'STARRED' THEN '*' WHEN g.id = 'ARCHIVE' THEN '1' WHEN g.id IS NULL THEN 'P3' ELSE split_part(g.id, '_', 1) END, " +
                 "       1, " +
-                "       CASE WHEN g.id LIKE '%_owner' OR g.id LIKE '%_member' OR g.id = 'STARRED' THEN 1 ELSE 0 END, " +
+                "       CASE WHEN g.id LIKE '%_owner' OR g.id LIKE '%_member' AND a.element_name != 'xnat:projectData/ID' OR g.id IN ('STARRED', 'ARCHIVE') THEN 1 ELSE 0 END, " +
                 "       CASE WHEN g.id LIKE '%_owner' OR g.id LIKE '%_member' THEN 1 ELSE 0 END, " +
                 "       CASE WHEN g.id LIKE '%_owner' THEN 1 ELSE 0 END, " +
                 "       1 " +
                 "FROM xdat_field_mapping_set s JOIN xdat_element_access a ON a.xdat_element_access_id = s.permissions_allow_set_xdat_elem_xdat_element_access_id " +
                 "     LEFT JOIN xdat_usergroup g ON g.xdat_usergroup_id = a.xdat_usergroup_xdat_usergroup_id;",
                 "DROP TABLE fixture_fields;",
-                "INSERT INTO xdat_user_groupid (groupid, groups_groupid_xdat_user_xdat_user_id) VALUES ('P1_member', 2), ('P1_owner', 3), ('P4_owner', 3), ('P1_collaborator', 4), ('P1_collaborator', 5), ('STARRED', 6), ('P2_member', 7);",
+                "INSERT INTO xdat_user_groupid (groupid, groups_groupid_xdat_user_xdat_user_id) VALUES ('P1_member', 2), ('P1_owner', 3), ('P4_owner', 3), ('P1_collaborator', 4), ('P1_collaborator', 5), ('STARRED', 6), ('P2_member', 7), ('ARCHIVE', 9);",
                 "INSERT INTO xdat_user_groupid (groupid, groups_groupid_xdat_user_xdat_user_id) SELECT 'P' || p || '_member', 5 FROM generate_series(10, 59) p;",
                 "INSERT INTO xnat_subjectdata VALUES ('S1', 'S1_label', 'P1'), ('S2', 'S2_label', 'P2');",
                 "INSERT INTO xnat_projectparticipant (subject_id, label, project) VALUES ('S2', 'S2_in_P1', 'P1');",
